@@ -2,70 +2,200 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="shortcut icon" href="./src/favicon/favicon.ico" type="image/x-icon">
   <title>Controle de EPI - EQT-ITA</title>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    html, body {
-      width: 100%;
-      height: 100dvh; /* Melhor altura para celular (evita barra de endereço) */
-      overflow: hidden;
-      background: #f4f6f9;
-      display: flex;
-      flex-direction: column;
-    }
-
-    /* Container do Banner */
-    .banner-container {
-      width: 100%;
-      height: 14vh; /* Ocupa 14% da altura da tela (ajuste se quiser maior/menor) */
-      max-height: 150px;
-      min-height: 70px;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background-color: #1a2b4c; /* Cor de fundo caso a imagem não cubra tudo */
-      flex-shrink: 0; /* Impede que o banner seja esmagado */
-    }
-
-    .banner-container img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover; /* Preenche toda a largura sem distorcer a imagem */
-      object-position: center; /* Foca no centro da imagem */
-      display: block;
-    }
-
-    /* O formulário (iframe) ocupa o restante exato da tela */
-    iframe {
-      width: 100%;
-      flex: 1; /* Pega todo o espaço restante abaixo do banner */
-      border: none;
-      display: block;
-      background: #f4f6f9;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #1a2b4c; padding: 20px; color: #222; }
+    .banner { width: 100%; max-height: 160px; overflow: hidden; border-radius: 12px 12px 0 0; }
+    .banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .container { max-width: 720px; margin: 0 auto; background: #fff; border-radius: 0 0 12px 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); padding: 28px; }
+    h1 { font-size: 22px; color: #1a73e8; margin-bottom: 6px; }
+    .subtitle { color: #777; font-size: 13px; margin-bottom: 20px; }
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 14px; }
+    select, input[type="text"] { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; }
+    input[readonly] { background: #f0f0f0; color: #555; }
+    .epi-list { max-height: 420px; overflow-y: auto; border: 1px solid #e0e0e0; border-radius: 8px; margin-top: 8px; }
+    .epi-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #f0f0f0; }
+    .epi-item:last-child { border-bottom: none; }
+    .epi-item:hover { background: #f8faff; }
+    .epi-item input[type="checkbox"] { width: 18px; height: 18px; }
+    .epi-info { flex: 1; font-size: 14px; }
+    .epi-info .codigo { font-weight: 600; color: #1a73e8; }
+    .epi-item input[type="number"] { width: 70px; padding: 6px; border: 1px solid #ccc; border-radius: 6px; text-align: center; }
+    .epi-item input[type="number"]:disabled { background: #f0f0f0; color: #aaa; }
+    .btn { width: 100%; padding: 14px; background: #1a73e8; color: #fff; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 18px; }
+    .btn:hover { background: #1557b0; }
+    .btn:disabled { background: #999; cursor: not-allowed; }
+    .btn-secundario { background: #5f6368; margin-top: 10px; }
+    .mensagem { margin-top: 16px; padding: 12px; border-radius: 8px; font-size: 14px; display: none; }
+    .mensagem.sucesso { background: #e6f4ea; color: #137333; display: block; }
+    .mensagem.erro { background: #fce8e6; color: #c5221f; display: block; }
+    .hidden { display: none; }
+    .badge-valido { display: inline-block; background: #e6f4ea; color: #137333; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; margin-left: 8px; }
   </style>
 </head>
 <body>
-
-  <!-- Banner no topo -->
-  <div class="banner-container">
-    <picture>
-      <img src="./src/assets/img/file.webp" alt="Equipamentos de Proteção Individual">
-    </picture>
-
-    
+  <div class="banner">
+    <img src="./src/assets/img/file.webp" alt="Equipamentos de Proteção Individual">
   </div>
 
-  <!-- Formulário  -->
-  <iframe src="https://script.google.com/macros/s/AKfycbyOIKHZpg9XCOyILkIUFJsEcFCijG8O2-3cVn4RXR2MM1SMCZERfXC3r1urALP9q-Wt/exec"></iframe>
+  <div class="container">
+    <h1>📋 Controle de EPI - EQT-ITA</h1>
+    <p class="subtitle">Sistema de movimentação de EPIs</p>
 
+    <div id="telaValidacao">
+      <div class="form-group">
+        <label for="codigoColaborador">Código de Registro Funcional</label>
+        <input type="text" id="codigoColaborador" placeholder="Digite seu código (ex: 1001)" autocomplete="off">
+      </div>
+      <button class="btn" id="btnValidar" onclick="validar()">Validar e Acessar</button>
+      <div id="mensagemValidacao" class="mensagem"></div>
+    </div>
+
+    <div id="telaFormulario" class="hidden">
+      <div class="form-group">
+        <label>Colaborador Validado <span class="badge-valido">✅ Ativo</span></label>
+        <input type="text" id="nomeColaborador" readonly>
+      </div>
+      <div class="form-group">
+        <label for="tipo">Tipo de Movimento</label>
+        <select id="tipo">
+          <option value="Retirada">🔴 Retirada</option>
+          <option value="Devolução">🟢 Devolução</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>EPIs Disponíveis</label>
+        <div id="epiList" class="epi-list"><div class="loading">Carregando EPIs...</div></div>
+      </div>
+      <button class="btn" id="btnEnviar" onclick="enviar()">Enviar Movimentação</button>
+      <button class="btn btn-secundario" onclick="sair()">Sair / Trocar Colaborador</button>
+      <div id="mensagem" class="mensagem"></div>
+    </div>
+  </div>
+
+  <script>
+    // COLE AQUI SUA URL /exec DO APPS SCRIPT
+    const API_URL = "https://script.google.com/macros/s/AKfycbyOIKHZpg9XCOyILkIUFJsEcFCijG8O2-3cVn4RXR2MM1SMCZERfXC3r1urALP9q-Wt/exec";
+
+    let epis = [];
+    let colaboradorAtual = null;
+
+    async function validar() {
+      const codigo = document.getElementById("codigoColaborador").value.trim();
+      if (!codigo) return mostrarMensagemValidacao("Informe o código de registro.", "erro");
+      const btn = document.getElementById("btnValidar");
+      btn.disabled = true; btn.textContent = "Validando...";
+      try {
+        const res = await fetch(`${API_URL}?acao=validar&codigo=${encodeURIComponent(codigo)}`).then(r => r.json());
+        if (res.valido) {
+          colaboradorAtual = { codigo: res.codigo, nome: res.nome };
+          document.getElementById("nomeColaborador").value = `${res.codigo} - ${res.nome}`;
+          document.getElementById("telaValidacao").classList.add("hidden");
+          document.getElementById("telaFormulario").classList.remove("hidden");
+          carregarEpis();
+        } else {
+          mostrarMensagemValidacao("❌ " + res.erro, "erro");
+        }
+      } catch (err) {
+        mostrarMensagemValidacao("❌ Erro de conexão: " + err.message, "erro");
+      } finally {
+        btn.disabled = false; btn.textContent = "Validar e Acessar";
+      }
+    }
+
+    function mostrarMensagemValidacao(texto, tipo) {
+      const el = document.getElementById("mensagemValidacao");
+      el.textContent = texto; el.className = "mensagem " + tipo;
+    }
+
+    async function carregarEpis() {
+      try {
+        const res = await fetch(`${API_URL}?acao=epis`).then(r => r.json());
+        if (res.sucesso) renderEpis(res.epis);
+        else mostrarMensagem("Erro ao carregar EPIs: " + res.erro, "erro");
+      } catch (err) {
+        mostrarMensagem("Erro ao carregar EPIs: " + err.message, "erro");
+      }
+    }
+
+    function renderEpis(lista) {
+      epis = lista;
+      const container = document.getElementById("epiList");
+      container.innerHTML = "";
+      lista.forEach((epi, idx) => {
+        const div = document.createElement("div");
+        div.className = "epi-item";
+        div.innerHTML = `
+          <input type="checkbox" id="chk_${idx}" onchange="toggleQtd(${idx})">
+          <div class="epi-info"><span class="codigo">${epi.codigo}</span> - ${epi.nome}</div>
+          <input type="number" id="qtd_${idx}" min="1" max="100" value="1" disabled>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function toggleQtd(idx) {
+      const chk = document.getElementById(`chk_${idx}`);
+      const qtd = document.getElementById(`qtd_${idx}`);
+      qtd.disabled = !chk.checked;
+      if (chk.checked && (!qtd.value || qtd.value < 1)) qtd.value = 1;
+    }
+
+    async function enviar() {
+      if (!colaboradorAtual) return mostrarMensagem("Sessão expirada. Valide novamente.", "erro");
+      const tipo = document.getElementById("tipo").value;
+      const itens = [];
+      epis.forEach((epi, idx) => {
+        const chk = document.getElementById(`chk_${idx}`);
+        const qtd = document.getElementById(`qtd_${idx}`);
+        if (chk.checked) {
+          const q = parseInt(qtd.value) || 0;
+          if (q < 1 || q > 100) return mostrarMensagem(`Quantidade inválida para ${epi.codigo}.`, "erro");
+          itens.push({ codigo: epi.codigo, nome: epi.nome, quantidade: q });
+        }
+      });
+      if (itens.length === 0) return mostrarMensagem("Selecione pelo menos um EPI.", "erro");
+
+      const btn = document.getElementById("btnEnviar");
+      btn.disabled = true; btn.textContent = "Enviando...";
+      document.getElementById("mensagem").className = "mensagem";
+
+      try {
+        const payload = { tipo, codigoColaborador: colaboradorAtual.codigo, nomeColaborador: colaboradorAtual.nome, itens };
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        }).then(r => r.json());
+        if (res.sucesso) {
+          mostrarMensagem(`✅ Movimentação registrada! ID: ${res.idSubmissao}`, "sucesso");
+          epis.forEach((_, idx) => { document.getElementById(`chk_${idx}`).checked = false; toggleQtd(idx); });
+        } else {
+          mostrarMensagem("❌ Erro: " + res.erro, "erro");
+        }
+      } catch (err) {
+        mostrarMensagem("❌ Erro de conexão: " + err.message, "erro");
+      } finally {
+        btn.disabled = false; btn.textContent = "Enviar Movimentação";
+      }
+    }
+
+    function sair() {
+      colaboradorAtual = null;
+      document.getElementById("codigoColaborador").value = "";
+      document.getElementById("nomeColaborador").value = "";
+      document.getElementById("telaFormulario").classList.add("hidden");
+      document.getElementById("telaValidacao").classList.remove("hidden");
+    }
+
+    function mostrarMensagem(texto, tipo) {
+      const el = document.getElementById("mensagem");
+      el.textContent = texto; el.className = "mensagem " + tipo;
+    }
+  </script>
 </body>
 </html>
