@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <link rel="shortcut icon" href="./src/favicon/favicon.ico" type="image/x-icon">
+  <title>Controle de EPI - EQT-ITA</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh; /* Melhor altura para celular (evita barra de endereço) */
+      overflow: hidden;
+      background: #f4f6f9;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Container do Banner */
+    .banner-container {
+      width: 100%;
+      height: 14vh; /* Ocupa 14% da altura da tela (ajuste se quiser maior/menor) */
+      max-height: 150px;
+      min-height: 70px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #1a2b4c; /* Cor de fundo caso a imagem não cubra tudo */
+      flex-shrink: 0; /* Impede que o banner seja esmagado */
+    }
+
+    .banner-container img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover; /* Preenche toda a largura sem distorcer a imagem */
+      object-position: center; /* Foca no centro da imagem */
+      display: block;
+    }
+
+    /* O formulário (iframe) ocupa o restante exato da tela */
+    iframe {
+      width: 100%;
+      flex: 1; /* Pega todo o espaço restante abaixo do banner */
+      border: none;
+      display: block;
+      background: #f4f6f9;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Banner no topo -->
+  <div class="banner-container">
+    <picture>
+      <img src="./src/assets/img/file.webp" alt="Equipamentos de Proteção Individual">
+    </picture>
+
+    
+  </div>
+
+  <!-- Formulário -->
+  <iframe src="https://script.google.com/macros/s/AKfycbyOIKHZpg9XCOyILkIUFJsEcFCijG8O2-3cVn4RXR2MM1SMCZERfXC3r1urALP9q-Wt/exec"></iframe>
+
+</body>
+</html>
