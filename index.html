@@ -33,7 +33,7 @@
     .mensagem { margin-top: 16px; padding: 12px; border-radius: 8px; font-size: 14px; display: none; }
     .mensagem.sucesso { background: #e6f4ea; color: #137333; display: block; }
     .mensagem.erro { background: #fce8e6; color: #c5221f; display: block; }
-    .hidden { display: none; }
+    .hidden { display: none !important;}
     .badge-valido { display: inline-block; background: #e6f4ea; color: #137333; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; margin-left: 8px; }
     .epi-item.sem-estoque { opacity: 0.55; background: #fafafa; cursor: not-allowed; }
     .epi-item.sem-estoque .codigo { color: #999; }
@@ -70,6 +70,32 @@
     .rodape .dev-link:hover {
       text-decoration: underline;
     }
+
+    .perfil-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px;
+      background: #f8faff;
+      border: 1px solid #e0e0e0;
+      border-radius: 10px;
+    }
+    .avatar {
+      width: 56px; height: 56px; border-radius: 50%;
+      object-fit: cover; border: 2px solid #1a73e8;
+      box-shadow: 0 2px 6px rgba(26,115,232,0.25);
+      flex-shrink: 0;
+    }
+    .avatar-inicial {
+      width: 56px; height: 56px; border-radius: 50%;
+      background: linear-gradient(135deg, #1a73e8, #1557b0);
+      color: #fff; font-size: 22px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; border: 2px solid #1a73e8;
+    }
+    .perfil-info { flex: 1; font-size: 14px; }
+    .perfil-info .perfil-nome { font-weight: 700; color: #1a2b4c; }
+    .perfil-info .perfil-codigo { color: #777; font-size: 12px; }
   </style>
 </head>
 <body>
@@ -93,7 +119,14 @@
     <div id="telaFormulario" class="hidden">
       <div class="form-group">
         <label>Colaborador Validado <span class="badge-valido">✅ Ativo</span></label>
-        <input type="text" id="nomeColaborador" readonly disabled>
+        <div class="perfil-box" id="perfilBox">
+          <div class="avatar-inicial" id="avatarInicial">?</div>
+          <img class="avatar hidden" id="avatarFoto" alt="Foto do colaborador">
+          <div class="perfil-info">
+            <div class="perfil-nome" id="perfilNome">—</div>
+            <div class="perfil-codigo" id="perfilCodigo">—</div>
+          </div>
+        </div>
       </div>
       <div class="form-group">
         <label for="tipo">Tipo de Movimento</label>
@@ -129,13 +162,20 @@
     async function validar() {
       const codigo = document.getElementById("codigoColaborador").value.trim();
       if (!codigo) return mostrarMensagemValidacao("Informe o código de registro.", "erro");
+      
       const btn = document.getElementById("btnValidar");
-      btn.disabled = true; btn.textContent = "Validando...";
+      btn.disabled = true;
+      btn.textContent = "Validando...";
+      
       try {
         const res = await fetch(`${API_URL}?acao=validar&codigo=${encodeURIComponent(codigo)}`).then(r => r.json());
+        
         if (res.valido) {
-          colaboradorAtual = { codigo: res.codigo, nome: res.nome };
-          document.getElementById("nomeColaborador").value = `${res.codigo} - ${res.nome}`;
+          colaboradorAtual = { codigo: res.codigo, nome: res.nome, foto: res.foto || "" };
+          
+          // Substitui o input pelo bloco de perfil (foto + nome + matrícula)
+          renderizarPerfil(colaboradorAtual);
+          
           document.getElementById("telaValidacao").classList.add("hidden");
           document.getElementById("telaFormulario").classList.remove("hidden");
           carregarEpis();
@@ -145,7 +185,35 @@
       } catch (err) {
         mostrarMensagemValidacao("❌ Erro de conexão: " + err.message, "erro");
       } finally {
-        btn.disabled = false; btn.textContent = "Validar e Acessar";
+        btn.disabled = false;
+        btn.textContent = "Validar e Acessar";
+      }
+    }
+
+    function renderizarPerfil(colab) {
+      const fotoEl = document.getElementById("avatarFoto");
+      const inicialEl = document.getElementById("avatarInicial");
+      const nomeEl = document.getElementById("perfilNome");
+      const codigoEl = document.getElementById("perfilCodigo");
+
+      nomeEl.textContent = colab.nome;
+      codigoEl.textContent = "Matrícula: " + colab.codigo;
+
+      // Se tem foto, tenta carregar; se falhar, cai no fallback da inicial
+      if (colab.foto) {
+        fotoEl.src = colab.foto;
+        fotoEl.classList.remove("hidden");
+        inicialEl.classList.add("hidden");
+
+        fotoEl.onerror = () => {
+          fotoEl.classList.add("hidden");
+          inicialEl.classList.remove("hidden");
+          inicialEl.textContent = colab.nome.charAt(0).toUpperCase();
+        };
+      } else {
+        fotoEl.classList.add("hidden");
+        inicialEl.classList.remove("hidden");
+        inicialEl.textContent = colab.nome.charAt(0).toUpperCase();
       }
     }
 
@@ -248,9 +316,15 @@
     function sair() {
       colaboradorAtual = null;
       document.getElementById("codigoColaborador").value = "";
-      document.getElementById("nomeColaborador").value = "";
+      document.getElementById("perfilNome").textContent = "—";
+      document.getElementById("perfilCodigo").textContent = "—";
+      document.getElementById("avatarFoto").classList.add("hidden");
+      document.getElementById("avatarInicial").classList.remove("hidden");
+      document.getElementById("avatarInicial").textContent = "?";
       document.getElementById("telaFormulario").classList.add("hidden");
       document.getElementById("telaValidacao").classList.remove("hidden");
+      document.getElementById("mensagem").className = "mensagem";
+      document.getElementById("mensagemValidacao").className = "mensagem";
     }
 
     function mostrarMensagem(texto, tipo) {
