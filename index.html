@@ -35,6 +35,20 @@
     .mensagem.erro { background: #fce8e6; color: #c5221f; display: block; }
     .hidden { display: none; }
     .badge-valido { display: inline-block; background: #e6f4ea; color: #137333; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; margin-left: 8px; }
+    .epi-item.sem-estoque { opacity: 0.55; background: #fafafa; cursor: not-allowed; }
+    .epi-item.sem-estoque .codigo { color: #999; }
+    .badge-sem-estoque {
+      display: inline-block;
+      margin-left: 8px;
+      background: #fce8e6;
+      color: #c5221f;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge-estoque { display: inline-block; margin-left: 8px; background: #e6f4ea;color: #137333; padding: 2px 8px; border-radius: 10px; font-size: 11px;
+      font-weight: 600;}
   </style>
 </head>
 <body>
@@ -159,15 +173,24 @@
       if (!colaboradorAtual) return mostrarMensagem("Sessão expirada. Valide novamente.", "erro");
       const tipo = document.getElementById("tipo").value;
       const itens = [];
-      epis.forEach((epi, idx) => {
+      
+      for (let idx = 0; idx < epis.length; idx++) {
+        const epi = epis[idx];
         const chk = document.getElementById(`chk_${idx}`);
         const qtd = document.getElementById(`qtd_${idx}`);
         if (chk.checked) {
           const q = parseInt(qtd.value) || 0;
           if (q < 1 || q > 100) return mostrarMensagem(`Quantidade inválida para ${epi.codigo}.`, "erro");
+          
+          // Valida estoque apenas para Retirada
+          if (tipo === "Retirada" && q > (epi.estoqueAtual || 0)) {
+            return mostrarMensagem(`Quantidade solicitada (${q}) maior que o estoque de ${epi.codigo} (${epi.estoqueAtual}).`, "erro");
+          }
+          
           itens.push({ codigo: epi.codigo, nome: epi.nome, quantidade: q });
         }
-      });
+      }
+      
       if (itens.length === 0) return mostrarMensagem("Selecione pelo menos um EPI.", "erro");
 
       const btn = document.getElementById("btnEnviar");
@@ -193,7 +216,7 @@
         btn.disabled = false; btn.textContent = "Enviar Movimentação";
       }
     }
-
+    
     function sair() {
       colaboradorAtual = null;
       document.getElementById("codigoColaborador").value = "";
