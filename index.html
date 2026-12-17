@@ -96,8 +96,88 @@
     .perfil-info { flex: 1; font-size: 14px; }
     .perfil-info .perfil-nome { font-weight: 700; color: #1a2b4c; }
     .perfil-info .perfil-codigo { color: #777; font-size: 12px; }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 999;
+    }
+    .modal-box {
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      max-width: 520px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+    }
+    .modal-box h3 {
+      color: #1a73e8;
+      margin-bottom: 10px;
+      font-size: 18px;
+    }
+    .modal-sub {
+      font-size: 13px;
+      color: #555;
+      margin-bottom: 14px;
+      line-height: 1.6;
+    }
+    .modal-tabela {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+    .modal-tabela th {
+      background: #1a73e8;
+      color: #fff;
+      padding: 8px;
+      border: 1px solid #ccc;
+      text-align: left;
+    }
+    .modal-tabela td {
+      padding: 8px;
+      border: 1px solid #ccc;
+    }
+    .modal-acoes {
+      display: flex;
+      gap: 10px;
+    }
+    .modal-acoes .btn {
+      margin-top: 0;
+      flex: 1;
+    }
   </style>
 </head>
+<div id="modalConfirmacao" class="modal-overlay hidden">
+  <div class="modal-box">
+    <h3>📋 Confirmar Movimentação</h3>
+    <p class="modal-sub">
+      <strong>Tipo:</strong> <span id="modalTipo">—</span><br>
+      <strong>Colaborador:</strong> <span id="modalColab">—</span>
+    </p>
+    <table class="modal-tabela">
+      <thead>
+        <tr>
+          <th>Código</th>
+          <th>EPI</th>
+          <th>Qtd</th>
+        </tr>
+      </thead>
+      <tbody id="modalItens"></tbody>
+    </table>
+    <div class="modal-acoes">
+      <button class="btn btn-secundario" onclick="fecharModal()">Cancelar</button>
+      <button class="btn" id="btnConfirmarEnvio" onclick="confirmarEnvio()">✅ Confirmar e Enviar</button>
+    </div>
+  </div>
+</div>
 <body>
   <div class="banner">
     <img src="./src/assets/img/file.webp" alt="Equipamentos de Proteção Individual">
@@ -140,6 +220,21 @@
         <div id="epiList" class="epi-list"><div class="loading">Carregando EPIs...</div></div>
       </div>
       <button class="btn" id="btnEnviar" onclick="enviar()">Enviar Movimentação</button>
+      <button class="btn btn-secundario" onclick="abrirHistorico()">📜 Minhas Movimentações</button>
+
+      <!--Historico -->
+      <div id="modalHistorico" class="modal-overlay hidden">
+        <div class="modal-box">
+          <h3>📜 Minhas Movimentações</h3>
+          <p class="modal-sub" id="histColabInfo">—</p>
+          <div id="histConteudo" style="max-height: 400px; overflow-y: auto;">
+            <p style="color:#777;">Carregando...</p>
+          </div>
+          <div class="modal-acoes">
+            <button class="btn btn-secundario" onclick="fecharHistorico()">Fechar</button>
+          </div>
+        </div>
+      </div>
       <button class="btn btn-secundario" onclick="sair()">Sair / Trocar Colaborador</button>
       <div id="mensagem" class="mensagem"></div>
     </div>
@@ -265,11 +360,13 @@
       if (chk.checked && (!qtd.value || qtd.value < 1)) qtd.value = 1;
     }
 
+    let itensParaConfirmar = [];
+
     async function enviar() {
       if (!colaboradorAtual) return mostrarMensagem("Sessão expirada. Valide novamente.", "erro");
       const tipo = document.getElementById("tipo").value;
       const itens = [];
-      
+
       for (let idx = 0; idx < epis.length; idx++) {
         const epi = epis[idx];
         const chk = document.getElementById(`chk_${idx}`);
@@ -277,39 +374,122 @@
         if (chk.checked) {
           const q = parseInt(qtd.value) || 0;
           if (q < 1 || q > 100) return mostrarMensagem(`Quantidade inválida para ${epi.codigo}.`, "erro");
-          
-          // Valida estoque apenas para Retirada
           if (tipo === "Retirada" && q > (epi.estoqueAtual || 0)) {
             return mostrarMensagem(`Quantidade solicitada (${q}) maior que o estoque de ${epi.codigo} (${epi.estoqueAtual}).`, "erro");
           }
-          
           itens.push({ codigo: epi.codigo, nome: epi.nome, quantidade: q });
         }
       }
-      
+
       if (itens.length === 0) return mostrarMensagem("Selecione pelo menos um EPI.", "erro");
 
-      const btn = document.getElementById("btnEnviar");
-      btn.disabled = true; btn.textContent = "Enviando...";
-      document.getElementById("mensagem").className = "mensagem";
+      // Abre o modal de confirmação
+      itensParaConfirmar = itens;
+      document.getElementById("modalTipo").textContent = tipo === "Retirada" ? "🔴 Retirada" : "🟢 Devolução";
+      document.getElementById("modalColab").textContent = `${colaboradorAtual.nome} (Matrícula: ${colaboradorAtual.codigo})`;
+
+      const tbody = document.getElementById("modalItens");
+      tbody.innerHTML = "";
+      itens.forEach(i => {
+        tbody.innerHTML += `
+          <tr>
+            <td>${i.codigo}</td>
+            <td>${i.nome}</td>
+            <td style="text-align:center;"><strong>${i.quantidade}</strong></td>
+          </tr>
+        `;
+      });
+
+      document.getElementById("modalConfirmacao").classList.remove("hidden");
+    }
+
+    async function abrirHistorico() {
+      if (!colaboradorAtual) return mostrarMensagem("Valide o colaborador primeiro.", "erro");
+      document.getElementById("histColabInfo").textContent =
+        `${colaboradorAtual.nome} (Matrícula: ${colaboradorAtual.codigo})`;
+      document.getElementById("histConteudo").innerHTML = `<p style="color:#777;">Carregando...</p>`;
+      document.getElementById("modalHistorico").classList.remove("hidden");
 
       try {
-        const payload = { tipo, codigoColaborador: colaboradorAtual.codigo, nomeColaborador: colaboradorAtual.nome, itens };
+        const res = await fetch(`${API_URL}?acao=historico&codigo=${encodeURIComponent(colaboradorAtual.codigo)}`).then(r => r.json());
+
+        if (!res.sucesso || !res.historico || res.historico.length === 0) {
+          document.getElementById("histConteudo").innerHTML = `<p style="color:#777;">Nenhuma movimentação registrada ainda.</p>`;
+          return;
+        }
+
+        let html = `
+          <table class="modal-tabela">
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Tipo</th>
+                <th>Itens</th>
+                <th>ID</th>
+              </tr>
+            </thead>
+            <tbody>
+        `;
+        res.historico.forEach(h => {
+          const emoji = h.tipo === "Retirada" ? "🔴" : "🟢";
+          html += `
+            <tr>
+              <td>${h.data}</td>
+              <td>${emoji} ${h.tipo}</td>
+              <td>${h.itens}</td>
+              <td>${h.id}</td>
+            </tr>
+          `;
+        });
+        html += `</tbody></table>`;
+        document.getElementById("histConteudo").innerHTML = html;
+      } catch (err) {
+        document.getElementById("histConteudo").innerHTML = `<p style="color:#c5221f;">Erro ao carregar histórico: ${err.message}</p>`;
+      }
+    }
+
+    function fecharHistorico() {
+      document.getElementById("modalHistorico").classList.add("hidden");
+    }
+
+    function fecharModal() {
+      document.getElementById("modalConfirmacao").classList.add("hidden");
+      itensParaConfirmar = [];
+    }
+
+    async function confirmarEnvio() {
+      const tipo = document.getElementById("tipo").value;
+      const btn = document.getElementById("btnConfirmarEnvio");
+      btn.disabled = true;
+      btn.textContent = "Enviando...";
+
+      try {
+        const payload = {
+          tipo,
+          codigoColaborador: colaboradorAtual.codigo,
+          nomeColaborador: colaboradorAtual.nome,
+          itens: itensParaConfirmar
+        };
         const res = await fetch(API_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify(payload)
         }).then(r => r.json());
+
         if (res.sucesso) {
+          fecharModal();
           mostrarMensagem(`✅ Movimentação registrada! ID: ${res.idSubmissao}`, "sucesso");
           epis.forEach((_, idx) => { document.getElementById(`chk_${idx}`).checked = false; toggleQtd(idx); });
         } else {
           mostrarMensagem("❌ Erro: " + res.erro, "erro");
+          fecharModal();
         }
       } catch (err) {
         mostrarMensagem("❌ Erro de conexão: " + err.message, "erro");
+        fecharModal();
       } finally {
-        btn.disabled = false; btn.textContent = "Enviar Movimentação";
+        btn.disabled = false;
+        btn.textContent = "✅ Confirmar e Enviar";
       }
     }
     
